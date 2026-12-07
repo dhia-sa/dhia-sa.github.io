@@ -16,10 +16,10 @@ const PROJECTS = [
   },
   {
     title: "Automated Data Warehouse Pipeline",
-    summary: "389 daily ETL tasks loading POS, ERP and spreadsheet data into a cloud warehouse, processing millions of sales rows.",
+    summary: "Medallion (bronze/silver) warehouse orchestrated by 432 auto-triggered DataWorks nodes, unifying POS, ERP, API and spreadsheet data and saving users ~104 hours of manual work per week.",
     category: "Data Engineering",
     type: "Case study",
-    tags: ["AnalyticDB (PostgreSQL)", "DataWorks", "Python", "SQL"],
+    tags: ["AnalyticDB (PostgreSQL)", "DataWorks", "Medallion", "Python", "SQL"],
     link: "projects/warehouse-pipeline.html",
   },
   {
