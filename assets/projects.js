@@ -32,11 +32,11 @@ const PROJECTS = [
   },
   {
     title: "Accounting API Integration (Accurate)",
-    summary: "API-to-warehouse ETL through an API gateway for accounting data.",
+    summary: "Python ETL on DataWorks pulling a sister company's Accurate accounting data (sales first) from a REST API gateway into the bronze database on AnalyticDB for PostgreSQL.",
     category: "Data Engineering",
     type: "Case study",
-    tags: ["REST API", "Python", "ETL"],
-    link: "projects/template.html",
+    tags: ["REST API", "Python", "DataWorks", "AnalyticDB"],
+    link: "projects/accurate-integration.html",
   },
   {
     title: "Store Demand Forecasting",
