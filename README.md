@@ -45,7 +45,7 @@ Azure Data Fundamentals (DP-900) · Power Platform Fundamentals (PL-900) · Azur
 
 ## Let's connect
 
-I'm open to **Data Engineer, Analytics Engineer and BI** roles, remote or in Bali.
+I'm open to **Data Analyst, Data Engineer, Analytics Engineer and BI** roles, remote or in Jakarta or Bali.
 Reach me on [LinkedIn](https://www.linkedin.com/in/dhia-salsabila-azhar) or at **dhia.azhar01@gmail.com**.
 
 ---
