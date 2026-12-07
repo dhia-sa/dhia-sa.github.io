@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP Business One → Warehouse Integration — Dhia Salsabila Azhar</title>
+  <meta name="description" content="Kafka-based integration of 50 SAP Business One tables (sales, purchasing, inventory, finance, production, master data) into the bronze database on AnalyticDB for PostgreSQL." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">SAP Business One → Warehouse Integration</h1>
+    <p class="text-lg text-slate-600 mt-3">I moved the company's ERP data out of SAP Business One and into the data warehouse through a <strong>Kafka-based pipeline</strong>. <strong>50 SAP tables</strong> covering sales, purchasing, inventory, finance, production and master data land first in the <strong>bronze database</strong> on AnalyticDB for PostgreSQL, then feed clean silver tables and finance reporting. AR/AP was where it started; the integration now covers the whole ERP.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">SAP Business One</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Apache Kafka</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (PostgreSQL)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Medallion architecture</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">SQL</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Power BI</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">50</div><div class="text-sm text-slate-500">SAP tables in production</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">7</div><div class="text-sm text-slate-500">business areas covered</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">31 + 19</div><div class="text-sm text-slate-500">header + line-level tables</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">0</div><div class="text-sm text-slate-500">changes to SAP's core schema</div></div>
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">SAP Business One holds the company's financial truth: invoices, payments, purchase orders, stock movements, production and the general ledger. But reporting from it meant exporting from SAP screens and reconciling by hand in Excel. Finance couldn't easily see AR/AP aging next to sales, and operations couldn't join stock movements with POS data. Querying SAP directly for analytics also risked slowing down the system everyone works in.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Architecture</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[(SAP Business One<br/>ERP database)] -->|changed rows| B[[Apache Kafka]]
+  B --> C[(Bronze database<br/>SAP-mirror schema)]
+  C -->|SQL transformations| D[(Silver database<br/>clean, conformed)]
+  D --> E[Finance reporting<br/>AR/AP aging, GL, payments]
+  D --> F[Power BI dashboards]
+  D --> G[Inventory &amp;<br/>supply-chain analytics]
+        </pre>
+      </div>
+      <ul class="list-disc pl-5 space-y-2 text-slate-600 mt-4">
+        <li><strong>Source:</strong> SAP Business One. The pipeline only reads; nothing in SAP's own tables is altered.</li>
+        <li><strong>Transport: Apache Kafka</strong> carries changed rows out of SAP, decoupling the ERP from the warehouse so analytics load never touches the system users work in.</li>
+        <li><strong>Landing: bronze database</strong> on AnalyticDB for PostgreSQL, in a schema that mirrors SAP table for table, with the same names and keys, so every number can be traced back to its SAP document.</li>
+        <li><strong>Modelling: silver database</strong>, where SQL nodes join headers with their lines, resolve master data and apply agreed business definitions.</li>
+      </ul>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-1">What's integrated</h2>
+      <p class="text-slate-500 text-sm mb-4">Each document is synced as a header table plus its line table. Headers are keyed on <code>DocEntry</code>, lines on <code>DocEntry + LineNum</code>, with each table's natural key used elsewhere (e.g. <code>TransId + Line_ID</code> for journal entries, <code>Father + ChildNum</code> for BOMs).</p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">💰 Sales (A/R)</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">6 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OINV</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">INV1</td><td class="py-1.5 text-slate-600">AR Invoice</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ORIN</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">RIN1</td><td class="py-1.5 text-slate-600">AR Credit Memo</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ORDR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">RDR1</td><td class="py-1.5 text-slate-600">Sales Order</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">🧾 Purchasing (A/P)</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">12 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OPCH</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">PCH1</td><td class="py-1.5 text-slate-600">AP Invoice</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ORPC</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">RPC1</td><td class="py-1.5 text-slate-600">AP Credit Memo</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OPOR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">POR1</td><td class="py-1.5 text-slate-600">Purchase Order</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ODPO</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">DPO1</td><td class="py-1.5 text-slate-600">AP Down Payment Invoice</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ORPD</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">RPD1</td><td class="py-1.5 text-slate-600">Goods Return</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OPDN</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">PDN1</td><td class="py-1.5 text-slate-600">Goods Receipt PO</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">📦 Inventory</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">8 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OIGN</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">IGN1</td><td class="py-1.5 text-slate-600">Goods Receipt</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OIGE</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">IGE1</td><td class="py-1.5 text-slate-600">Goods Issue</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OWTR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">WTR1</td><td class="py-1.5 text-slate-600">Inventory Transfer</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OWTQ</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">WTQ1</td><td class="py-1.5 text-slate-600">Inventory Transfer Request</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">📊 Inventory valuation</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">4 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OIVL</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">IVL1</td><td class="py-1.5 text-slate-600">Inventory valuation layers</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OILM</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Inventory log messages</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OADM</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Company settings</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">🏦 Banking / Finance</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">6 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OJDT</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">JDT1</td><td class="py-1.5 text-slate-600">Journal Entry (General Ledger)</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">ORCT</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">RCT2</td><td class="py-1.5 text-slate-600">Incoming Payments</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OVPM</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">VPM2</td><td class="py-1.5 text-slate-600">Outgoing Payments</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">🏭 Production</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">4 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OWOR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">WOR1</td><td class="py-1.5 text-slate-600">Production Order</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OITT</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">ITT1</td><td class="py-1.5 text-slate-600">Bill of Materials</td></tr></tbody></table>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-2"><h3 class="font-semibold">🗂️ Master data</h3><span class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">10 tables ✓</span></div>
+          <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-400"><th class="pb-1 font-medium">Header</th><th class="pb-1 font-medium">Lines</th><th class="pb-1 font-medium">Document</th></tr></thead><tbody><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OITM</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Items</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OCRD</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Business Partners</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OACT</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Chart of Accounts</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OITB</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Item Groups</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OWHS</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Warehouses</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OUSR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Users</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OUDP</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Departments</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OUBR</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Branches</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OLCT</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Locations</td></tr><tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-mono text-xs text-indigo-700">OACS</td><td class="py-1.5 pr-3 font-mono text-xs text-slate-500">–</td><td class="py-1.5 text-slate-600">Asset Classes</td></tr></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Key engineering decisions</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Never alter SAP's core tables</h3>
+          <p class="text-sm text-slate-600 mt-1">Adding columns directly to SAP tables would void official SAP support and block future upgrades. Change tracking therefore uses a supported <strong>user-defined field (UDF)</strong> for update timestamps on documents that have a UI form, and nothing else is touched.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Work around background-only tables</h3>
+          <p class="text-sm text-slate-600 mt-1">System tables such as OIVL and OILM are filled 100% in the background and have no UI form, so they can't host a UDF. They're synced using their own sequence keys (<code>TransSeq</code>, <code>MessageID</code>) instead.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Rebuild the inventory log from its sources</h3>
+          <p class="text-sm text-slate-600 mt-1">Rather than syncing the inventory audit report (OINM) directly, I synced the tables it depends on (OIVL/IVL1, OILM, OADM) and rebuild the log in the warehouse. OINM, OIVK and OIVQ were deliberately dropped.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Bronze first, always</h3>
+          <p class="text-sm text-slate-600 mt-1">Everything lands untouched in bronze before any business logic runs. When a definition changes, silver is rebuilt from bronze without re-reading SAP.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Reconciliation with Finance</h2>
+      <p class="text-slate-600 leading-relaxed">Data that finance can't trust doesn't get used. For AR/AP, the first area moved, I agreed metric definitions and filters with Finance first, then reconciled the warehouse against SAP <strong>per document number</strong> until open balances tied out, with Finance signing off on the result. That same process became the template for every later table group.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Respect the vendor's boundaries.</strong> The fastest fix (altering SAP tables) would have cost the company its support warranty. Designing around supported extension points took longer but kept the ERP upgradable.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Know your source system's internals.</strong> Understanding which tables are views, which are background-only, and which keys are stable decided what could be synced and how.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Decouple with a message layer.</strong> Putting Kafka between SAP and the warehouse means the ERP never feels analytics load, and the warehouse can be reloaded or replayed independently.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Tie out with the business, line by line.</strong> Reconciling per document with Finance turned "the warehouse says something different" into a shared, trusted source.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
