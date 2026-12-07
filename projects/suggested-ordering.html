@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suggested Ordering System — Dhia Salsabila Azhar</title>
+  <meta name="description" content="A web app that calculates every store's daily order from the TimesFM sales forecast, physical stock and incoming arrivals, with a 17:00 ordering cut-off and a revision workflow to supply chain." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">Suggested Ordering System</h1>
+    <p class="text-lg text-slate-600 mt-3">A web app that <strong>calculates every store's daily order automatically</strong>, so store teams no longer work it out by hand. Each suggestion combines the <strong>TimesFM sales forecast</strong> with the store's <strong>physical stock</strong> and <strong>incoming arrivals</strong>. Ordering closes at <strong>17:00</strong> each day; after that, changes go through a revision request to the supply chain team.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Google Apps Script</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">TimesFM forecast</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (PostgreSQL)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Inventory planning</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Supply chain workflow</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">99%</div><div class="text-sm text-slate-500">of ordered quantity went through the system</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">79%</div><div class="text-sm text-slate-500">area × week order accuracy after store review</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">2%</div><div class="text-sm text-slate-500">return rate on ordered goods</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">17:00</div><div class="text-sm text-slate-500">daily cut-off, then revisions via supply chain</div></div>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">Figures from the app's Order Accuracy page, order dates 30 Nov – 6 Dec 2026 (~217k units actually ordered).</p>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">Every afternoon, each store worked out its own order: how much was left on the shelf, what was already on the way, and how much they expected to sell. It was manual, it took time every day, and the result depended on who was doing it. The supply chain team had no common, data-based number to check orders against.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">How the suggested order is calculated</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-center gap-3 text-center text-sm">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3"><div class="font-bold text-emerald-800">Forecast sales</div><div class="text-xs text-emerald-700">TimesFM, per store × item × day</div></div>
+          <div class="text-2xl font-bold text-slate-400">−</div>
+          <div class="bg-sky-50 border border-sky-200 rounded-lg px-4 py-3"><div class="font-bold text-sky-800">Physical stock</div><div class="text-xs text-sky-700">counted by the store at closing</div></div>
+          <div class="text-2xl font-bold text-slate-400">−</div>
+          <div class="bg-violet-50 border border-violet-200 rounded-lg px-4 py-3"><div class="font-bold text-violet-800">Incoming arrivals</div><div class="text-xs text-violet-700">transfers already on the way</div></div>
+          <div class="text-2xl font-bold text-slate-400">=</div>
+          <div class="bg-slate-900 text-white rounded-lg px-4 py-3"><div class="font-bold">Suggested order</div><div class="text-xs text-slate-300">per store × item</div></div>
+        </div>
+        <p class="text-sm text-slate-500 mt-4 text-center">Stores see a ready-made number for every item and only adjust where they know something the data doesn't.</p>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">The daily workflow</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[Store inputs<br/>physical stock] --> C[Suggested order<br/>calculated]
+  B[TimesFM forecast<br/>+ arrivals in transit] --> C
+  C --> D[Store reviews &amp;<br/>submits final order]
+  D -->|before 17:00| E[Order locked]
+  E --> F[Supply chain<br/>prepares transfers]
+  D -.->|after 17:00| G[Revision request<br/>to supply chain]
+  G --> F
+  F --> H[Order accuracy<br/>tracked daily]
+        </pre>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4 mt-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">For stores</h3>
+          <ul class="text-sm text-slate-600 mt-2 space-y-1 list-disc pl-5">
+            <li><strong>Input Stock:</strong> daily physical stock count</li>
+            <li><strong>Suggested Order:</strong> review and submit the final order</li>
+            <li><strong>Returns &amp; Requests:</strong> returns, and revisions after the cut-off</li>
+            <li><strong>SO History:</strong> past orders</li>
+          </ul>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">For supply chain &amp; management</h3>
+          <ul class="text-sm text-slate-600 mt-2 space-y-1 list-disc pl-5">
+            <li><strong>Final Order Monitor:</strong> which stores have submitted</li>
+            <li><strong>Monitoring:</strong> returns and revision requests</li>
+            <li><strong>Dashboard:</strong> overview across stores</li>
+            <li><strong>Order Accuracy:</strong> suggested vs final vs actual, plus a daily AI-written summary</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-1">Measuring it: suggested vs final vs actual</h2>
+      <p class="text-slate-500 text-sm mb-4">Accuracy = 1 − Σ|order − actual| ÷ Σ actual, where actual = what was really transferred to the store. "Suggested" is the system's number; "final" is after the store's review.</p>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-wrap gap-5 text-xs text-slate-500 mb-4">
+          <span><span class="inline-block w-3 h-3 rounded-sm bg-sky-400 align-[-2px] mr-1.5"></span>System suggestion</span>
+          <span><span class="inline-block w-3 h-3 rounded-sm bg-emerald-600 align-[-2px] mr-1.5"></span>Final, after store review</span>
+        </div>
+        <div class="space-y-4 text-sm" id="acc"></div>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-4 mt-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">+8 pts</div><div class="text-sm text-slate-500">accuracy gained when stores review the suggestion (area × week 71% → 79%)</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">61%</div><div class="text-sm text-slate-500">of store-days submitted or saved a final order in the app</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">1%</div><div class="text-sm text-slate-500">of quantity was ordered without any suggestion behind it</div></div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What the data says next</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Suggestions run high</h3>
+          <p class="text-sm text-slate-600 mt-1">Actual orders came in about 20% below the suggestion and 12% below the final. Tightening the forecast for slow sellers, and the cover days, is the next lever.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Daily accuracy needs work</h3>
+          <p class="text-sm text-slate-600 mt-1">Weekly totals are solid (area × week 79%), but single store-days are noisier (store × day 54% after review). Better stock-count discipline and fresher item mix should close part of that gap.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">A forecast only helps once it becomes a decision.</strong> Turning the TimesFM forecast into a ready-made order, net of stock and arrivals, is what actually changed how stores work.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Process matters as much as the model.</strong> A firm 17:00 cut-off and a single revision channel gave supply chain a predictable window to plan transfers.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Keep humans in the loop, and measure them too.</strong> Tracking suggested vs final vs actual showed where store knowledge adds accuracy, and where the system should improve.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const ACC = [["Area × week", 71, 79], ["Store × week", 66, 74], ["Area × day", 53, 65], ["Store × day", 41, 54]];
+    document.getElementById("acc").innerHTML = ACC.map(([l, s, f]) => `
+      <div>
+        <div class="flex justify-between text-slate-600 mb-1"><span class="font-medium">${l}</span><span class="text-xs">${s}% → <strong class="text-emerald-700">${f}%</strong></span></div>
+        <div class="h-2.5 bg-slate-100 rounded-full mb-1"><div class="h-2.5 bg-sky-400 rounded-full" style="width:${s}%"></div></div>
+        <div class="h-2.5 bg-slate-100 rounded-full"><div class="h-2.5 bg-emerald-600 rounded-full" style="width:${f}%"></div></div>
+      </div>`).join("");
+  </script>
+</body>
+</html>
