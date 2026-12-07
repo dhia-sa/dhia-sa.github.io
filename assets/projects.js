@@ -63,12 +63,12 @@ const PROJECTS = [
     link: "projects/b2b-consignment.html",
   },
   {
-    title: "Stock-on-Hand by Expiry Form",
-    summary: "Form for stores to report stock by expiry date, enabling make-to-stock planning by expiry category.",
+    title: "Stock-on-Hand by Expiry",
+    summary: "Store web app where every store counts stock by days to expiry (H-0 to H-7) five times a day, with a live freshness dashboard, paperless return and product-request forms (PDF), and a feed into the warehouse.",
     category: "Apps",
     type: "Case study",
-    tags: ["Google Apps Script", "Forms", "Operations"],
-    link: "projects/template.html",
+    tags: ["Google Apps Script", "Google Sheets", "DataWorks", "Operations"],
+    link: "projects/soh-expiry.html",
   },
   {
     title: "Animal Shelter Dashboard",
