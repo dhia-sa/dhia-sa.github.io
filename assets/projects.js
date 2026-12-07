@@ -39,12 +39,12 @@ const PROJECTS = [
     link: "projects/accurate-integration.html",
   },
   {
-    title: "Store Demand Forecasting",
-    summary: "Forecasting product demand per store to support production and ordering decisions.",
+    title: "Store Demand Forecasting with TimesFM",
+    summary: "TimesFM + LightGBM daily forecast for every store and item, driving suggested orders. Backtest: 95.4% chain × day accuracy vs 89.4% for the old rule, even when forecast a month ahead.",
     category: "Data Science",
     type: "Case study",
-    tags: ["Forecasting", "Python", "Time series"],
-    link: "projects/template.html",
+    tags: ["TimesFM", "LightGBM", "Python", "Forecasting"],
+    link: "projects/demand-forecasting.html",
   },
   {
     title: "Suggested Ordering System",
