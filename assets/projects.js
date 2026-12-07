@@ -55,12 +55,12 @@ const PROJECTS = [
     link: "projects/suggested-ordering.html",
   },
   {
-    title: "B2B Consignment Tracker",
-    summary: "Google Apps Script app tracking partner (mitra) consignment orders and returns end-to-end.",
+    title: "B2B Consignment Portal",
+    summary: "Web app for 700+ consignment partners: order → approval → allocation → handover → returns, with 5 server-scoped roles and hourly matching of every transfer against SAP B1. BRD, ERD and 200+ automated checks.",
     category: "Apps",
     type: "Case study",
-    tags: ["Google Apps Script", "Google Sheets", "Workflow"],
-    link: "projects/template.html",
+    tags: ["Rust (axum)", "React", "MySQL", "SAP B1", "Alibaba Cloud"],
+    link: "projects/b2b-consignment.html",
   },
   {
     title: "Stock-on-Hand by Expiry Form",
