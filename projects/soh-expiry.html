@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock-on-Hand by Expiry — Dhia Salsabila Azhar</title>
+  <meta name="description" content="A store web app where every store counts stock on hand by days-to-expiry several times a day, with a live freshness dashboard, return and product-request forms that generate PDFs, and a feed into the data warehouse." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">Stock-on-Hand by Expiry</h1>
+    <p class="text-lg text-slate-600 mt-3">The company sells short shelf-life bakery products through its own stores. I built a web app where every store counts its <strong>stock on hand split by days left before expiry</strong>, several times a day. The same app has a <strong>live freshness dashboard</strong> and <strong>return and product-request forms that produce a PDF</strong>. Everything it collects is loaded into the <strong>data warehouse</strong>.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Google Apps Script</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">HTML / JavaScript</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Google Sheets</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">DataWorks (Python)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (PostgreSQL)</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">5×</div><div class="text-sm text-slate-500">stock counts a day per store (09:00 – 22:00)</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">H-0 … H-7</div><div class="text-sm text-slate-500">days-to-expiry buckets, plus expired &amp; tester stock</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">8</div><div class="text-sm text-slate-500">areas across Indonesia using one app</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">3</div><div class="text-sm text-slate-500">store forms in one place: stock, returns, product requests</div></div>
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">With products that last days rather than months, <em>how much</em> stock a store has matters less than <em>how fresh</em> it is. Nobody could see that across stores. Stock about to expire was only noticed when it was already too late to sell. Returns to distribution were written on paper or in chat. Without a reliable physical stock number, store orders couldn't be calculated from data.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">How a store counts its stock</h2>
+      <ol class="grid sm:grid-cols-4 gap-3 text-sm">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><div class="text-xs font-semibold text-emerald-700">STEP 1</div><div class="font-semibold mt-1">Pick area</div></li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><div class="text-xs font-semibold text-emerald-700">STEP 2</div><div class="font-semibold mt-1">Pick store</div></li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><div class="text-xs font-semibold text-emerald-700">STEP 3</div><div class="font-semibold mt-1">Date, time slot &amp; who counted</div></li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><div class="text-xs font-semibold text-emerald-700">STEP 4</div><div class="font-semibold mt-1">Enter pieces by days to expiry</div></li>
+      </ol>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-5 mt-4 overflow-x-auto">
+        <div class="text-xs text-slate-400 mb-3">Illustration of the input grid (made-up items). Each item's shelf life greys out cells that can't exist.</div>
+        <table class="w-full text-xs text-center border-separate" style="border-spacing:4px">
+          <thead id="gridHead"></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4 mt-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Two kinds of slot</h3>
+          <p class="text-sm text-slate-600 mt-1">At <strong>09:00, 12:00, 15:00 and 18:00</strong> stores count only the core own-brand items, so it stays quick. The <strong>22:00</strong> closing count covers <strong>all active products</strong> (anything sold in the last 6 months).</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Made for a busy shop floor</h3>
+          <p class="text-sm text-slate-600 mt-1">Stores see product names, while SKUs stay in the background. They can filter by category, search for an item, or <strong>copy the previous slot</strong> and change only what moved. A running total shows items filled, expired and H-0 before they submit.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">The freshness dashboard</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">Area managers and the head office can filter by date, slot, area, store, item, brand and packaging. The dashboard always uses each store's latest count.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold">Total stock on hand</div><div class="text-slate-500 text-xs mt-1">excludes expired and tester stock</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold text-red-700">Expires today (H-0)</div><div class="text-slate-500 text-xs mt-1">pcs and % of stock</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold text-orange-700">Expires ≤ 1 day</div><div class="text-slate-500 text-xs mt-1">H-0 + H-1 share, the at-risk stock</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold">Expired (pull out)</div><div class="text-slate-500 text-xs mt-1">must leave the shelf</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold">Entertain / tester</div><div class="text-slate-500 text-xs mt-1">given out, tracked separately</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4"><div class="font-semibold text-emerald-700">Stores submitted</div><div class="text-slate-500 text-xs mt-1">compliance % for the slot</div></div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4 mt-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold mb-3">Expiry profile <span class="text-xs font-normal text-slate-400">(illustrative)</span></h3>
+          <div class="flex h-6 rounded overflow-hidden" id="profile"></div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 mt-3" id="profileLegend"></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold mb-3">Trend through the day <span class="text-xs font-normal text-slate-400">(illustrative)</span></h3>
+          <div class="flex items-end gap-3 h-28" id="trend"></div>
+        </div>
+      </div>
+      <p class="text-sm text-slate-500 mt-3">Tables show the data by area, store and item, with lists of <strong>expired &amp; near-expiry</strong> stock and <strong>stores that haven't submitted</strong>. Every view downloads as CSV.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Returns &amp; product requests, paperless</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Return form</h3>
+          <p class="text-sm text-slate-600 mt-1">Replaces the paper return form to distribution. The app numbers each return automatically. The store records the issue type, finding date and PO numbers, and each item's arrival date, arrival qty, return qty and reason. The item list is preloaded for the chosen store. Saving produces a <strong>PDF</strong> that travels with the goods.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Product request (entertain / tester)</h3>
+          <p class="text-sm text-slate-600 mt-1">Stores request product for tasting or events, with an <strong>on-screen signature</strong>. Photos or PDFs can be attached and are <strong>merged into the request PDF</strong>. The store's request history sits on the same page.</p>
+        </div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 mt-4">
+        <h3 class="font-semibold">Monitoring</h3>
+        <p class="text-sm text-slate-600 mt-1">The distribution team sees every open return and request with its age, highlighted once it is <strong>3+ days</strong> old and flagged <strong>overdue at 7+ days</strong>. Open items are counted per area, and the list filters by status, area, issue, date and PO. Users close or reopen items with a resolution, limited to the stores they are allowed to manage.</p>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Where the data goes</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[Store web app<br/>Apps Script] --> B[(Google Sheet<br/>stock log · return log)]
+  B --> C[DataWorks<br/>Python load]
+  C --> D[(AnalyticDB<br/>bronze → silver)]
+  D --> E[Suggested ordering<br/>physical stock input]
+  D --> F[Freshness &amp; waste<br/>reporting]
+  A --> G[Dashboard &amp; PDFs<br/>in the app]
+        </pre>
+      </div>
+      <p class="text-sm text-slate-500 mt-3">The app only writes to the spreadsheet, and a scheduled DataWorks job pulls the stock and return logs into the warehouse. The closing stock count is the <strong>physical stock</strong> that the <a href="suggested-ordering.html" class="text-indigo-600 hover:underline">Suggested Ordering System</a> subtracts from the forecast. That system runs in the same app.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">For fresh products, freshness is part of the stock number.</strong> Splitting stock by days to expiry turns "we have 300 pcs" into "40 pcs must sell today". That is what lets the business act before waste happens.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Make data entry cheap or it won't happen.</strong> Short counts during the day, a full count only at closing, copying the last slot and greying out impossible cells kept a 5-times-a-day routine realistic.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Collect the data once, use it many times.</strong> One count feeds the store dashboard, the warehouse and the ordering calculation. A return form also becomes a PDF, a monitoring queue and warehouse data.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // Illustrative input grid (made-up items)
+    const COLS = [["Tester","bg-violet-100"],["Expired","bg-slate-200"],["H-0","bg-red-100"],["H-1","bg-orange-100"],["H-2","bg-amber-100"],["H-3",""],["H-4",""],["H-5",""],["H-6",""],["H-7",""],["> H-7",""]];
+    const HEAD = ["bg-violet-600","bg-slate-700","bg-red-700","bg-orange-600","bg-amber-600"];
+    const ROWS = [["Item A","shelf life 14 days",14,[0,0,0,2,5,8,12,0,0,0,20]],["Item B","shelf life 5 days",5,[1,0,3,4,6,10,0]],["Item C","shelf life 3 days",3,[0,0,2,6,9]]];
+    document.getElementById("gridHead").innerHTML = "<tr><th class='text-left text-white bg-emerald-800 rounded px-2 py-2'>Item</th>" +
+      COLS.map(([c], i) => `<th class="text-white ${HEAD[i] || "bg-emerald-700"} rounded px-2 py-2">${c}</th>`).join("") +
+      "<th class='text-white bg-emerald-800 rounded px-2 py-2'>Total</th></tr>";
+    document.getElementById("gridBody").innerHTML = ROWS.map(([n, s, life, v]) => {
+      let total = 0;
+      const cells = COLS.map(([c, bg], i) => {
+        const h = i - 2; // days to expiry for H columns
+        const impossible = (i >= 2 && i < 10 && h > life) || (i === 10 && life <= 7);
+        if (impossible) return `<td class="bg-slate-300/60 rounded h-8"></td>`;
+        const val = v[i] ?? "";
+        if (i >= 2 && val) total += val;
+        return `<td class="${bg || "bg-white"} border border-slate-200 rounded h-8">${val || ""}</td>`;
+      }).join("");
+      return `<tr><td class="text-left px-2"><div class="font-semibold text-slate-800">${n}</div><div class="text-slate-400">${s}</div></td>${cells}<td class="font-bold text-emerald-700">${total}</td></tr>`;
+    }).join("");
+
+    // Illustrative expiry profile
+    const PROF = [["H-0",1,"#b91c1c"],["H-1",2,"#ea580c"],["H-2",3,"#d97706"],["H-3",6,"#d4b483"],["H-4",10,"#bbd8a3"],["H-5",18,"#86c79b"],["H-6",12,"#4fb07a"],["H-7",8,"#16a34a"],["> H-7",40,"#166534"]];
+    document.getElementById("profile").innerHTML = PROF.map(([l, p, c]) => `<div style="width:${p}%;background:${c}" title="${l} ${p}%"></div>`).join("");
+    document.getElementById("profileLegend").innerHTML = PROF.map(([l, p, c]) => `<span><span class="inline-block w-2.5 h-2.5 rounded-sm align-[-1px] mr-1" style="background:${c}"></span>${l} ${p}%</span>`).join("");
+
+    // Illustrative trend: stock falls through the day as it sells
+    const TR = [["09:00",100],["12:00",94],["15:00",87],["18:00",82],["22:00",74]];
+    document.getElementById("trend").innerHTML = TR.map(([t, v]) => `
+      <div class="flex-1 flex flex-col items-center justify-end h-full">
+        <div class="w-full bg-emerald-600 rounded-t" style="height:${v}%"></div>
+        <div class="text-xs text-slate-500 mt-1">${t}</div>
+      </div>`).join("");
+  </script>
+</body>
+</html>
