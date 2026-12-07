@@ -31,14 +31,6 @@ const PROJECTS = [
     link: "projects/sap-b1-integration.html",
   },
   {
-    title: "POS API Integration (ESB)",
-    summary: "Ingested sales data from a newly adopted POS via its REST API into the warehouse alongside the legacy POS.",
-    category: "Data Engineering",
-    type: "Case study",
-    tags: ["REST API", "Python", "Incremental load"],
-    link: "projects/template.html",
-  },
-  {
     title: "Accounting API Integration (Accurate)",
     summary: "API-to-warehouse ETL through an API gateway for accounting data.",
     category: "Data Engineering",
