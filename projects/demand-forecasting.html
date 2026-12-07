@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store Demand Forecasting with TimesFM — Dhia Salsabila Azhar</title>
+  <meta name="description" content="Daily store-level demand forecasting for a multi-store bakery chain using Google's TimesFM foundation model and a LightGBM calendar model, backtested against the previous ordering rule." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">Store Demand Forecasting with TimesFM</h1>
+    <p class="text-lg text-slate-600 mt-3">A daily sales forecast for every store and item in a multi-store bakery chain, built on <strong>Google's TimesFM</strong> time-series foundation model plus a <strong>LightGBM calendar model</strong>. It replaced a flat moving-average rule and now drives the stores' daily suggested orders. In a month-long backtest it beat the old rule at every daily level, <strong>even though it was made a full month in advance</strong>.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">TimesFM</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">LightGBM</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Python</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Hierarchical forecasting</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (PostgreSQL)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Power BI</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">95.4%</div><div class="text-sm text-slate-500">chain × day accuracy (vs 89.4%)</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">83.4%</div><div class="text-sm text-slate-500">store × day accuracy (vs 80.3%)</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">+0.3%</div><div class="text-sm text-slate-500">total bias (old rule −2.8%)</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">43 / 52</div><div class="text-sm text-slate-500">stores more accurate at store × day</div></div>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">Backtest: 1–29 Oct 2026, 52 stores, all items, ~836k units sold. Forecast made once on 30 Sep, so 1 to 29 days ahead. The old rule was refreshed daily, 1 day ahead.</p>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">Stores ordered from a simple rule: the average daily sales of the last three months, with Monday to Friday treated as one "weekday" group and Saturday to Sunday as another. That gave every weekday the same number, so stores <strong>under-ordered on Fridays (−22%) and Sundays (−12%)</strong> and over-ordered Monday to Wednesday by 9–13%. For fresh bakery products, that means stock-outs on the busiest days and waste on the quiet ones.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Approach: forecast where the signal is, then split down</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[(Silver database<br/>daily sales history)] --> B[Aggregate to<br/>area × size category]
+  B --> C[TimesFM<br/>foundation model]
+  B --> D[LightGBM<br/>calendar model]
+  C --> E[Combined daily<br/>forecast]
+  D --> E
+  E -->|item share| F[Area × item × day]
+  F -->|recent store mix| G[Store × item × day]
+  G --> H[Daily suggested<br/>orders per store]
+  G --> I[Power BI<br/>accuracy report]
+        </pre>
+      </div>
+      <ul class="list-disc pl-5 space-y-2 text-slate-600 mt-4">
+        <li><strong>Forecast at a stable level.</strong> Single store × item series are short and noisy, so the models forecast <strong>area × size category</strong> daily totals, where weekly and seasonal patterns are clear.</li>
+        <li><strong>TimesFM</strong>, Google's pretrained time-series foundation model, captures trend and seasonality without training a model per series. A <strong>LightGBM calendar model</strong> learns calendar effects such as day of week, so every date gets its own level.</li>
+        <li><strong>Disaggregate top-down.</strong> The daily total is split to items by their share, then to stores by each store's recent mix, giving a number for every store × item × day.</li>
+        <li><strong>Into operations.</strong> The forecast feeds the stores' daily suggested orders, and a Power BI report tracks accuracy against actual sales.</li>
+      </ul>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-1">Accuracy: TimesFM model vs the previous rule</h2>
+      <p class="text-slate-500 text-sm mb-4">Same stores, items, days and actual sales for both. Accuracy = 1 − WAPE = 1 − Σ|forecast − actual| ÷ Σ actual.</p>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-wrap gap-5 text-xs text-slate-500 mb-4">
+          <span><span class="inline-block w-3 h-3 rounded-sm bg-emerald-600 align-[-2px] mr-1.5"></span>TimesFM model (made once, 1–29 days ahead)</span>
+          <span><span class="inline-block w-3 h-3 rounded-sm bg-slate-400 align-[-2px] mr-1.5"></span>Previous rule (refreshed daily, 1 day ahead)</span>
+        </div>
+        <div class="space-y-4 text-sm" id="acc-bars"></div>
+      </div>
+      <div class="overflow-x-auto mt-4 bg-white border border-slate-200 rounded-xl">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-200"><th class="p-3">Level</th><th class="p-3 text-right">TimesFM model</th><th class="p-3 text-right">Previous rule</th><th class="p-3 text-right">Difference</th></tr></thead>
+          <tbody id="acc-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-1">Where the gain comes from: every day gets its own level</h2>
+      <p class="text-slate-500 text-sm mb-4">Forecast bias by weekday (total forecast ÷ total actual − 1). Closer to 0 is better.</p>
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="grid grid-cols-7 gap-2 text-center text-xs" id="wd"></div>
+        <p class="text-xs text-slate-500 mt-4">The model stays between −4% and +9% on every weekday. The old rule swings from −22% (Friday) to +13% (Tuesday) because it gives Monday to Friday a single number.</p>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Honest limits &amp; next steps</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Slow sellers get over-forecast</h3>
+          <p class="text-sm text-slate-600 mt-1">The share-based split pushes too much volume onto slow rows: 14% over for store × items selling 3–10 a day, 59% over below 1 a day. Fast sellers (over 10 a day, 87% of units) score 66.9% vs 65.6%. <strong>Next:</strong> for rows under 3 a day, cap the forecast or order on a 2–5 day cover with a minimum display quantity.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">The forecast ages within the month</h3>
+          <p class="text-sm text-slate-600 mt-1">Made once on 30 Sep, its lead narrows in the last week (22–29 days ahead). <strong>Next:</strong> refit at least monthly, ideally weekly.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">New items need a fresher mix</h3>
+          <p class="text-sm text-slate-600 mt-1">Products launched after the forecast date start at zero. <strong>Next:</strong> keep the model for the daily level, but update the item share daily from recent sales.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Item level is roughly even</h3>
+          <p class="text-sm text-slate-600 mt-1">At store × item × day the two are level (60.3% vs 59.7%), and weekly item totals slightly favour the daily-refreshed rule. A simple 50/50 blend was tested and adds little, so the plan combines the model's daily level with a daily-updated mix.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Forecast at the level where the pattern lives.</strong> Single store × item series are too noisy. Forecasting area × category totals and splitting them down was far more stable than modelling thousands of tiny series.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Always beat a baseline, on the same rows.</strong> Comparing against the existing rule (and simple naive methods) on identical stores, items, days and actuals is what made the result credible to the business, including where the model doesn't win.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Foundation models are practical.</strong> TimesFM gave strong zero-shot forecasts without per-series training, and pairing it with a calendar model covered local effects it can't know about.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Accuracy is a business number.</strong> Showing bias by weekday made the old rule's weakness concrete (short on Fridays, long early in the week) in terms the business could act on.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const LEVELS = [
+      ["Store × item × day", 60.3, 59.7],
+      ["Store × item × week", 76.3, 77.7],
+      ["Item × day", 78.4, 76.1],
+      ["Store × day", 83.4, 80.3],
+      ["Area × day", 91.8, 86.7],
+      ["Chain × day", 95.4, 89.4],
+      ["Chain × week", 98.4, 96.2],
+    ];
+    document.getElementById("acc-bars").innerHTML = LEVELS.map(([l, m, b]) => `
+      <div>
+        <div class="flex justify-between text-slate-600 mb-1"><span class="font-medium">${l}</span><span class="text-xs">${m.toFixed(1)}% vs ${b.toFixed(1)}%</span></div>
+        <div class="h-2.5 bg-slate-100 rounded-full mb-1"><div class="h-2.5 bg-emerald-600 rounded-full" style="width:${m}%"></div></div>
+        <div class="h-2.5 bg-slate-100 rounded-full"><div class="h-2.5 bg-slate-400 rounded-full" style="width:${b}%"></div></div>
+      </div>`).join("");
+    document.getElementById("acc-table").innerHTML = LEVELS.map(([l, m, b]) => {
+      const d = (m - b).toFixed(1);
+      const cls = d > 0 ? "text-emerald-600" : "text-amber-600";
+      return `<tr class="border-b border-slate-100 last:border-0"><td class="p-3">${l}</td><td class="p-3 text-right font-semibold">${m.toFixed(1)}%</td><td class="p-3 text-right text-slate-500">${b.toFixed(1)}%</td><td class="p-3 text-right font-semibold ${cls}">${d > 0 ? "+" : ""}${d} pts</td></tr>`;
+    }).join("");
+    const WD = [["Mon", 5.4, 9.3], ["Tue", 2.0, 13.0], ["Wed", 9.3, 10.6], ["Thu", 3.4, -2.2], ["Fri", -2.8, -22.2], ["Sat", -4.3, 0.2], ["Sun", -3.1, -12.3]];
+    const bar = (v, c) => {
+      const h = Math.min(Math.abs(v) * 3, 66);
+      return `<div class="h-36 flex flex-col justify-center items-center relative">
+        <div class="absolute left-0 right-0 top-1/2 border-t border-slate-200"></div>
+        <div class="w-5 ${c} rounded-sm" style="height:${h}px; transform: translateY(${v > 0 ? -h / 2 : h / 2}px)"></div></div>`;
+    };
+    document.getElementById("wd").innerHTML = WD.map(([d, m, p]) => `
+      <div>
+        <div class="font-semibold text-slate-700 mb-1">${d}</div>
+        <div class="grid grid-cols-2 gap-1">${bar(m, "bg-emerald-600")}${bar(p, "bg-slate-400")}</div>
+        <div class="text-emerald-700 font-semibold">${m > 0 ? "+" : ""}${m}%</div>
+        <div class="text-slate-400">${p > 0 ? "+" : ""}${p}%</div>
+      </div>`).join("");
+  </script>
+</body>
+</html>
