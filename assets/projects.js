@@ -23,12 +23,12 @@ const PROJECTS = [
     link: "projects/warehouse-pipeline.html",
   },
   {
-    title: "SAP B1 AR/AP Migration & Reconciliation",
-    summary: "Moved accounts receivable/payable from SAP Business One into the warehouse and reconciled per document number with Finance.",
+    title: "SAP Business One → Warehouse Integration",
+    summary: "Kafka-based pipeline moving 50 SAP B1 tables (sales, purchasing, inventory, finance, production, master data) into the bronze database on AnalyticDB, reconciled with Finance per document.",
     category: "Data Engineering",
     type: "Case study",
-    tags: ["SAP B1", "SQL", "Reconciliation"],
-    link: "projects/template.html",
+    tags: ["SAP B1", "Kafka", "AnalyticDB", "SQL", "Reconciliation"],
+    link: "projects/sap-b1-integration.html",
   },
   {
     title: "POS API Integration (ESB)",
