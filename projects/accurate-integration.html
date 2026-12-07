@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accounting API Integration (Accurate) — Dhia Salsabila Azhar</title>
+  <meta name="description" content="Python ETL on Alibaba DataWorks that loads Accurate accounting data from a REST API gateway into the bronze database on AnalyticDB for PostgreSQL." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">Accounting API Integration (Accurate)</h1>
+    <p class="text-lg text-slate-600 mt-3">A sister company runs its books in <strong>Accurate</strong>, a cloud accounting system, outside the group's main ERP. I built a <strong>Python ETL on Alibaba DataWorks</strong> that pulls its data through a REST API gateway and lands it in the <strong>bronze database on AnalyticDB for PostgreSQL</strong>, so its sales sit next to the rest of the group's data in the same warehouse.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">REST API</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Python</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Alibaba DataWorks</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (PostgreSQL)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Medallion architecture</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Incremental loads</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">REST API</div><div class="text-sm text-slate-500">source, via API gateway</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">Python</div><div class="text-sm text-slate-500">ETL, scheduled on DataWorks</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold">Bronze</div><div class="text-sm text-slate-500">landing database on AnalyticDB</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xl font-extrabold text-emerald-600">Sales first</div><div class="text-sm text-slate-500">then the rest of the ledger</div></div>
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">The group's main companies run on SAP Business One, but one sister company keeps its accounting in Accurate. Its sales lived in a separate cloud system, so group-level reporting meant exporting reports from Accurate by hand and stitching them into spreadsheets. There was no database to connect to, only an API.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Architecture</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[Accurate<br/>cloud accounting] --> B[REST API gateway]
+  subgraph DW["Alibaba DataWorks"]
+    C[Python ETL node<br/>auth, pagination,<br/>incremental window]
+  end
+  B -->|JSON| C
+  C -->|upsert| D[(Bronze database<br/>AnalyticDB for PostgreSQL)]
+  D -->|SQL| E[(Silver database<br/>clean, conformed)]
+  E --> F[Group sales &amp;<br/>finance reporting]
+        </pre>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">How the ETL works</h2>
+      <ol class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">1. Authenticate.</strong> The Python job authenticates against the API gateway, with credentials kept out of the code.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">2. Extract in pages.</strong> It walks through the paginated endpoints for the requested date window, with retries and pauses so it stays within the API's limits.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">3. Flatten.</strong> Nested JSON (documents with their line items) is flattened into header and line tables that mirror the source.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">4. Load to bronze.</strong> Rows are upserted on the source keys into the bronze database on AnalyticDB for PostgreSQL. Re-running a window never creates duplicates.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">5. Model in silver.</strong> SQL nodes downstream conform Accurate's structure to the same definitions used for the rest of the group, so its sales appear in the same reports.</li>
+      </ol>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Key decisions</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Prioritize by business value</h3>
+          <p class="text-sm text-slate-600 mt-1">Sales data went first because it's what management needs side by side with the other companies. The remaining accounting data follows in the same pattern.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Same platform, same pattern</h3>
+          <p class="text-sm text-slate-600 mt-1">Instead of a separate tool, the job runs as a Python node in DataWorks next to the warehouse's other nodes. It's scheduled, monitored and alerted like everything else.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Land raw, model later</h3>
+          <p class="text-sm text-slate-600 mt-1">API data lands in bronze close to its original shape. Mapping Accurate's structure onto group definitions happens in silver, where it can change without re-calling the API.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">Idempotent, re-runnable loads</h3>
+          <p class="text-sm text-slate-600 mt-1">Every run re-reads a recent window and upserts on source keys, so late edits in Accurate are picked up and a failed run can simply be repeated.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">APIs are a different kind of source.</strong> Unlike a database, an API sets the rules: pagination, rate limits and nested JSON. The pipeline has to be patient and defensive.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">One warehouse for many systems.</strong> Bringing a second accounting system into the same bronze/silver layers meant group reporting no longer depends on which software each company uses.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Start with the data people ask for most.</strong> Delivering sales first created value early and built trust for the rest of the integration.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
