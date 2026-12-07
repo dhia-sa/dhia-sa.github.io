@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Automated Data Warehouse Pipeline — Dhia Salsabila Azhar</title>
+  <meta name="description" content="Medallion-architecture data warehouse (bronze and silver) on AnalyticDB for PostgreSQL, orchestrated by 432 auto-triggered DataWorks nodes." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script type="module">
@@ -22,24 +23,32 @@
   <main class="max-w-4xl mx-auto px-5 py-12">
     <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
     <h1 class="text-3xl md:text-4xl font-extrabold mt-4">Automated Data Warehouse Pipeline</h1>
-    <p class="text-lg text-slate-600 mt-3">A single source of truth for a multi-store F&amp;B retail business: 389 scheduled ETL tasks loading POS, ERP and spreadsheet data into a cloud warehouse every day.</p>
+    <p class="text-lg text-slate-600 mt-3">A single source of truth for a multi-store F&amp;B retail business. I built it on a <strong>medallion architecture</strong>, with separate <strong>bronze</strong> (raw) and <strong>silver</strong> (clean) databases, and it is orchestrated by <strong>432 auto-triggered DataWorks nodes</strong> that load POS, ERP, API and spreadsheet data every day.</p>
 
     <div class="flex flex-wrap gap-2 mt-6 text-sm">
       <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Alibaba Cloud AnalyticDB (PostgreSQL)</span>
       <span class="bg-white border border-slate-200 rounded px-2.5 py-1">DataWorks</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Medallion architecture</span>
       <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Python</span>
       <span class="bg-white border border-slate-200 rounded px-2.5 py-1">SQL</span>
       <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Power BI</span>
     </div>
 
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">432</div><div class="text-sm text-slate-500">auto-triggered nodes</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">1,161</div><div class="text-sm text-slate-500">node runs per day</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">~104 hrs</div><div class="text-sm text-slate-500">manual work saved / week</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">5+</div><div class="text-sm text-slate-500">source systems unified</div></div>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">Node figures from the DataWorks operations dashboard (30 Nov 2026). Time saved from an internal user survey; see <a href="#impact" class="underline">Business impact</a>.</p>
+
     <section class="mt-12">
       <h2 class="text-xl font-bold mb-3">The problem</h2>
-      <p class="text-slate-600 leading-relaxed">Sales, finance and operations data lived in separate systems — POS, SAP Business One, JotForm and many manually shared Excel/Google Sheets files. Reporting meant manual exports and copy-paste, and different teams got different numbers.
-      <!-- TODO: add how long reporting used to take / what pain it caused --></p>
+      <p class="text-slate-600 leading-relaxed">Sales, finance and operations data lived in separate systems: POS, SAP Business One, JotForm, accounting APIs and many manually shared Excel and Google Sheets files. Reporting meant manual exports and copy-paste, and different teams ended up with different numbers for the same question.</p>
     </section>
 
     <section class="mt-10">
-      <h2 class="text-xl font-bold mb-3">Architecture</h2>
+      <h2 class="text-xl font-bold mb-3">Architecture: medallion (bronze → silver)</h2>
       <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
         <pre class="mermaid">
 flowchart LR
@@ -48,55 +57,99 @@ flowchart LR
     B[SAP Business One]
     C[JotForm]
     D[Excel / Google Sheets<br/>on Google Drive]
-    E[Accurate API]
+    E[Accounting API]
   end
-  subgraph DataWorks["Alibaba DataWorks (scheduled Python & SQL nodes)"]
-    F[Extract & load<br/>full + incremental]
+  subgraph DW["Alibaba DataWorks · 432 auto-triggered nodes"]
+    F[Offline sync &amp;<br/>Python ingestion]
+    G[ADB SQL<br/>transformations]
   end
-  subgraph Warehouse["AnalyticDB for PostgreSQL"]
-    G[Raw / staging]
-    H[Clean models & marts]
+  subgraph ADB["AnalyticDB for PostgreSQL"]
+    H[(Bronze database<br/>raw, source-aligned)]
+    I[(Silver database<br/>clean, conformed)]
   end
   A --> F
   B --> F
   C --> F
   D --> F
   E --> F
-  F --> G --> H --> I[Power BI dashboards]
-  H --> J[Forecasting & suggested ordering]
+  F --> H
+  H --> G --> I
+  I --> J[Power BI dashboards]
+  I --> K[Forecasting &amp;<br/>suggested ordering]
         </pre>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4 mt-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 border-l-4 border-l-amber-600">
+          <h3 class="font-semibold">🥉 Bronze database: raw</h3>
+          <p class="text-sm text-slate-600 mt-1">Source data lands as-is, in source-aligned schemas (for example, one schema mirroring the SAP B1 tables). Nothing is filtered or reshaped, so any number can be traced back to the source, and silver can be rebuilt without re-pulling from source systems.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 border-l-4 border-l-slate-400">
+          <h3 class="font-semibold">🥈 Silver database: clean</h3>
+          <p class="text-sm text-slate-600 mt-1">SQL nodes clean, type, deduplicate and conform the bronze data into business-ready tables with agreed metric definitions. These are what Power BI, forecasting and the suggested ordering system read from.</p>
+        </div>
       </div>
     </section>
 
     <section class="mt-10">
       <h2 class="text-xl font-bold mb-3">What I built</h2>
       <ul class="list-disc pl-5 space-y-2 text-slate-600">
-        <li>389 scheduled daily tasks in DataWorks, running Python jobs on a custom image.</li>
+        <li>A <strong>medallion warehouse</strong> with separate bronze and silver databases on AnalyticDB for PostgreSQL, so raw ingestion and business logic are isolated from each other.</li>
+        <li><strong>432 auto-triggered DataWorks nodes</strong> running every day (about 1,161 node runs on the latest day):
+          <ul class="list-[circle] pl-5 mt-2 space-y-1">
+            <li><strong>248 ADB for PostgreSQL SQL nodes</strong> for transformations and loads</li>
+            <li><strong>93 Python nodes</strong> for API and file ingestion, running on a custom image</li>
+            <li><strong>72 offline synchronization nodes</strong> for database-to-warehouse replication</li>
+            <li><strong>10 virtual nodes and 9 workflows</strong> for dependencies and orchestration</li>
+          </ul>
+        </li>
         <li>Historical backfills plus incremental loads for millions of sales rows.</li>
         <li>Connectors for POS systems, SAP B1, JotForm, REST APIs and Drive-hosted spreadsheets.</li>
-        <li>A reconciliation process: agree metric definitions with stakeholders first, then check numbers per transaction/document until they tie out.</li>
-        <!-- TODO: add monitoring / alerting / data-quality checks if you have them -->
+        <li>A reconciliation process: agree metric definitions with stakeholders first, then check numbers per transaction or document until they tie out with Finance.</li>
       </ul>
     </section>
 
-    <section class="mt-10">
-      <h2 class="text-xl font-bold mb-3">Impact</h2>
-      <div class="grid sm:grid-cols-3 gap-4">
-        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">389</div><div class="text-sm text-slate-500">automated daily tasks</div></div>
-        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">5+</div><div class="text-sm text-slate-500">source systems unified</div></div>
-        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">[X hrs]</div><div class="text-sm text-slate-500">manual work saved / week (fill in)</div></div>
+    <section id="impact" class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Business impact</h2>
+      <p class="text-slate-600 leading-relaxed">To measure value instead of guessing it, I ran a <strong>Dashboard Usage &amp; Value Review</strong> survey. Users rated how long each report took to prepare <em>before</em> the warehouse-fed dashboards existed, how long it takes <em>now</em>, and how often they run it.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">~104 hrs</div><div class="text-sm text-slate-500">saved per week</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">~2.6 FTE</div><div class="text-sm text-slate-500">of capacity freed up</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">80%</div><div class="text-sm text-slate-500">less time per report</div></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">6</div><div class="text-sm text-slate-500">departments, 23 users</div></div>
       </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 mt-4">
+        <h3 class="font-semibold mb-3">Hours saved per week, by department</h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">Sales</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:100%"></div></div><span class="w-12 text-right font-semibold">57.4</span></div>
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">Risk (IARM)</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:42.5%"></div></div><span class="w-12 text-right font-semibold">24.4</span></div>
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">Finance</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:26.1%"></div></div><span class="w-12 text-right font-semibold">15.0</span></div>
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">HC</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:8.7%"></div></div><span class="w-12 text-right font-semibold">5.0</span></div>
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">IT</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:2.4%"></div></div><span class="w-12 text-right font-semibold">1.4</span></div>
+          <div class="flex items-center gap-3"><span class="w-24 text-slate-500">R&amp;D</span><div class="flex-1 bg-slate-100 rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full" style="width:2.1%"></div></div><span class="w-12 text-right font-semibold">1.2</span></div>
+        </div>
+      </div>
+      <details class="mt-3 text-sm text-slate-500">
+        <summary class="cursor-pointer font-medium text-slate-600">How this was calculated</summary>
+        <p class="mt-2 leading-relaxed">For each survey response: <strong>hours saved per week = (time before − time after) × report runs per week</strong>. Answer ranges were converted to midpoints (&lt; 15 min = 0.125 h, 15–30 min = 0.375 h, 30–60 min = 0.75 h, &gt; 5 h = 5 h), and frequency to runs per week (daily = 5 working days, weekly = 1, monthly = 12/52, rarely = 0). When the same person reviewed the same report twice, only their latest answer was kept, which leaves 25 responses. FTE = hours ÷ 40-hour week. These figures are self-reported estimates, kept deliberately conservative.</p>
+      </details>
     </section>
 
     <section class="mt-10">
-      <h2 class="text-xl font-bold mb-3">Screenshots</h2>
-      <p class="text-sm text-slate-500 mb-3">Blur any company names, figures or customer data before adding images.</p>
-      <!-- <img src="../assets/img/warehouse-dag.png" class="rounded-xl border border-slate-200" alt="DataWorks DAG" /> -->
+      <h2 class="text-xl font-bold mb-3">Screenshot</h2>
+      <figure>
+        <a href="../assets/image.png" target="_blank" rel="noopener"><img src="../assets/image.png" loading="lazy" class="w-full rounded-xl border border-slate-200 shadow-sm hover:shadow-lg transition bg-white" alt="DataWorks operations dashboard: 432 auto-triggered nodes and 1,161 node instances, by node type" /></a>
+        <figcaption class="text-sm text-slate-500 mt-2">DataWorks operations dashboard: trend of auto-triggered nodes and instances (left) and the 432 nodes by type (right).</figcaption>
+      </figure>
     </section>
 
     <section class="mt-10">
       <h2 class="text-xl font-bold mb-3">What I learned</h2>
-      <p class="text-slate-600 leading-relaxed"><!-- TODO: 2–3 sentences, e.g. on idempotent loads, handling late data, aligning definitions with finance --></p>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Separate raw from clean.</strong> Keeping bronze and silver in different databases made the warehouse much easier to trust and to fix. When a business rule changes, I rebuild silver from bronze instead of re-extracting from source systems, and every silver number can be traced back to its raw record.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Agree on definitions before writing SQL.</strong> Most "wrong numbers" were really different definitions. Aligning with stakeholders on filters and metrics first, then reconciling per document number with Finance, saved far more time than any optimization.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">At hundreds of nodes, orchestration matters as much as SQL.</strong> With 400+ nodes, clear dependencies, virtual nodes and grouped workflows are what keep daily runs predictable and failures easy to locate.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Design loads to be re-runnable.</strong> Incremental loads with backfill support mean a failed or late source can simply be re-run without creating duplicates.</li>
+      </ul>
     </section>
   </main>
 </body>
