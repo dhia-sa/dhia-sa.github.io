@@ -48,11 +48,11 @@ const PROJECTS = [
   },
   {
     title: "Suggested Ordering System",
-    summary: "Recommends order quantities for stores from sales history and stock on hand.",
+    summary: "Web app that calculates every store's daily order from the TimesFM forecast, physical stock and arrivals, with a 17:00 cut-off and revision workflow to supply chain. 99% of ordered quantity now runs through it.",
     category: "Data Science",
     type: "Case study",
-    tags: ["iSeller POS", "SQL", "Inventory"],
-    link: "projects/template.html",
+    tags: ["Google Apps Script", "TimesFM", "Inventory", "Supply chain"],
+    link: "projects/suggested-ordering.html",
   },
   {
     title: "B2B Consignment Tracker",
