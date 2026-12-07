@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2B Consignment Portal — Dhia Salsabila Azhar</title>
+  <meta name="description" content="A web app (Rust axum + React + MySQL on Alibaba Cloud) for consignment partners to order, receive and return stock, with role-scoped workflows and automatic D+1 matching against SAP Business One." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+  </script>
+  <style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-5 h-16 flex items-center">
+      <a href="../index.html#projects" class="text-sm font-medium text-indigo-600 hover:underline">← Back to projects</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-12">
+    <div class="flex flex-wrap gap-2">
+      <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Internal case study · data anonymized</span>
+      <span class="text-xs font-medium bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">Prototype built &amp; tested · go-live pending</span>
+    </div>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-4">B2B Consignment Portal</h1>
+    <p class="text-lg text-slate-600 mt-3">Partner stores (<em>mitra</em>) sell the company's products on consignment: goods sit at the partner's shop until they are sold or returned. I wrote the BRD and built a web app that runs the whole cycle in one place: <strong>order → approval → allocation → handover → receipt → returns</strong>. Every transfer is <strong>automatically checked against SAP Business One</strong>. It replaces my earlier Google Apps Script version with a proper database, server-side access control and a full audit trail.</p>
+
+    <div class="flex flex-wrap gap-2 mt-6 text-sm">
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Rust (axum)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">React</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">MySQL (ApsaraDB RDS)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">AnalyticDB (SAP copy)</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">Alibaba Cloud ECS &amp; OSS</span>
+      <span class="bg-white border border-slate-200 rounded px-2.5 py-1">BRD &amp; ERD</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold text-emerald-600">700+</div><div class="text-sm text-slate-500">partner stores in the master data</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">5</div><div class="text-sm text-slate-500">roles with server-enforced data scope</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">37 · 28</div><div class="text-sm text-slate-500">business requirements · business rules</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-2xl font-extrabold">200+</div><div class="text-sm text-slate-500">automated API, security &amp; UI checks passing</div></div>
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold mb-3">The problem</h2>
+      <p class="text-slate-600 leading-relaxed">The first version ran on Google Apps Script with a Google Sheet as its database. It proved the business flow, but a sheet can't guarantee transactions, per-area access control or backups. It also read SAP through a copied sheet, so checking whether each shipment really matched its SAP Inventory Transfer was slow and manual. The business needed the same flow on a real database, with every partner seeing only its own data and every number traceable to SAP.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">The consignment flow</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  A[Mitra<br/>places order] --> B[Sales Mitra<br/>approves / adjusts]
+  B --> C[Distribution allocates<br/>+ SAP IT No.]
+  C --> D[Pickup / delivery<br/>scheduled]
+  D --> E[Handover:<br/>signature + photo]
+  E --> F[Mitra confirms<br/>receipt]
+  F --> G[Consigned<br/>balance]
+  G --> H[Return + physical count<br/>accepted / rejected]
+  C -.-> S{{D+1 SAP matching}}
+  H -.-> S
+        </pre>
+      </div>
+      <p class="text-sm text-slate-500 mt-3">Every step emails the next person through a background queue, so a mail failure never blocks the work. A mitra that hasn't confirmed receipt 2×24 hours after handover gets a daily reminder, and its Sales Mitra is notified.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Five roles, each scoped on the server</h2>
+      <div class="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-200"><th class="p-3">Role</th><th class="p-3">Sees</th><th class="p-3">Does</th></tr></thead>
+          <tbody class="text-slate-600">
+            <tr class="border-b border-slate-100"><td class="p-3 font-semibold text-slate-800">Mitra</td><td class="p-3">Only its own data</td><td class="p-3">Sign up, order, confirm receipt, return, see consigned balance</td></tr>
+            <tr class="border-b border-slate-100"><td class="p-3 font-semibold text-slate-800">Sales Mitra</td><td class="p-3">Mitras in its areas</td><td class="p-3">Approve or adjust orders, approve new stores, chase unconfirmed receipts</td></tr>
+            <tr class="border-b border-slate-100"><td class="p-3 font-semibold text-slate-800">Distribution</td><td class="p-3">Mitras of its warehouses</td><td class="p-3">Allocate with the SAP IT No., schedule, record handover evidence, count returns, fix SAP mismatches</td></tr>
+            <tr class="border-b border-slate-100"><td class="p-3 font-semibold text-slate-800">Data Admin</td><td class="p-3">All master data</td><td class="p-3">Items, hamper compositions, mitras, mappings; CSV import / export</td></tr>
+            <tr><td class="p-3 font-semibold text-slate-800">HO Admin</td><td class="p-3">Everything</td><td class="p-3">Users and roles, areas, warehouses, SAP feed and email queue health</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Highlights</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">🔄 Automatic SAP matching (D+1)</h3>
+          <p class="text-sm text-slate-600 mt-1">Every hour the app loads SAP Inventory Transfers from the warehouse copy and re-checks each order and return: <em>matched</em>, <em>qty differs</em>, <em>not in SAP</em> or <em>waiting</em>. For a mistyped IT number it <strong>ranks the likely SAP documents</strong> by remarks, near-identical number, date, warehouse and quantities, so Distribution can fix it in one click. SAP is the source of truth, and nothing is written back to it.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">🎁 Hampers broken into SAP SKUs</h3>
+          <p class="text-sm text-slate-600 mt-1">Partners order gift hampers, but SAP moves individual SKUs. A bill of materials per hamper turns each order into a <strong>picking list by SKU</strong>, and SAP matching compares quantities at SKU level (hamper qty × qty per hamper).</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">📦 Consigned balance &amp; return counts</h3>
+          <p class="text-sm text-slate-600 mt-1">Balance = delivered − returned − returns in progress. Returns are physically counted: only goods <strong>accepted in good condition</strong> leave the balance, rejected goods need a reason, and the totals can never exceed what was sent back. A printable return delivery note travels with the goods.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">🧭 Smart onboarding</h3>
+          <p class="text-sm text-slate-600 mt-1">Known partners are pre-linked by an email import and just activate their account. For a new store, the Sales Mitra picks its partner code from a <strong>ranked "recommended" match</strong> (name similarity after removing filler words, plus address and area), so codes are never guessed.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">🔒 Security by design</h3>
+          <p class="text-sm text-slate-600 mt-1">Argon2 password hashing, server-side sessions in HttpOnly cookies, CSRF protection, login lock-out, and role <strong>and</strong> data scope checked on every endpoint. Unverified sign-ups are reset when a real owner's email is imported, which blocks account takeover.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-semibold">🧾 Evidence &amp; audit trail</h3>
+          <p class="text-sm text-slate-600 mt-1">Handover captures the receiver's name, a signature and a camera photo, stored in object storage behind short-lived links. Every change records who, when, and the old and new values.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">Architecture</h2>
+      <div class="bg-white border border-slate-200 rounded-xl p-6 overflow-x-auto">
+        <pre class="mermaid">
+flowchart LR
+  U[Phones &amp; laptops<br/>React SPA] -->|HTTPS| API[Rust axum API<br/>on ECS]
+  API --> DB[(MySQL<br/>23 tables)]
+  API --> OSS[(Object storage<br/>signatures &amp; photos)]
+  API --> Q[Email outbox<br/>background queue]
+  W[(AnalyticDB<br/>daily SAP B1 copy)] -->|hourly sync| API
+        </pre>
+      </div>
+      <ul class="list-disc pl-5 space-y-2 text-slate-600 mt-4 text-sm">
+        <li><strong>Phone-first</strong> screens for partners and Distribution, laptop layouts for Sales and Admin. All UI and emails are in Bahasa Indonesia, with times stored in UTC and shown in WIB.</li>
+        <li><strong>Reuses the data warehouse.</strong> The SAP data the app checks against comes from the existing SAP → AnalyticDB pipeline, so there's no new integration with SAP itself.</li>
+        <li><strong>Resilient.</strong> SAP feed or email outages never block saving an order, allocation, handover or return. The schema is created by migrations, with daily database backups.</li>
+      </ul>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">How I built it</h2>
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">1 · Requirements</div><p class="text-sm text-slate-600 mt-2">A BRD with numbered business requirements, business rules and non-functional requirements, traceable to tests and change requests.</p></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">2 · Data model</div><p class="text-sm text-slate-600 mt-2">An ERD and data dictionary: 23 MySQL tables covering accounts and scope, master data, orders, returns, the SAP copy, the email queue and the audit log.</p></div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">3 · Build &amp; test</div><p class="text-sm text-slate-600 mt-2">Prototype with an SAP simulator: 170 API checks, 17 account-takeover checks, 15 return-count checks and 11 UI checks, plus unit tests for balances, matching and reminders.</p></div>
+      </div>
+      <p class="text-sm text-slate-500 mt-4"><strong>Status:</strong> 12 go-live features are built and tested locally. Deployment to Alibaba Cloud is waiting on server, database and DNS access from the infrastructure teams. WhatsApp notifications, Excel export, a sell-through report and an AI "ask your data" feature follow after go-live.</p>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-bold mb-3">What I learned</h2>
+      <ul class="space-y-3 text-slate-600">
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Prove the flow cheaply, then rebuild it properly.</strong> The Apps Script version validated the process with real users. The rebuild kept that flow and fixed what a spreadsheet can't do: transactions, access control and backups.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Write the rules down before the code.</strong> Numbering every requirement and business rule turned vague expectations ("Sales should only see their area") into checks the server enforces and the tests prove.</li>
+        <li class="bg-white border border-slate-200 rounded-xl p-4"><strong class="text-slate-800">Reconciliation can help instead of just flagging.</strong> Instead of only marking a mismatch with SAP, the app suggests the most likely correct document with its reasons, which turns a frustrating search into a one-click fix.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
